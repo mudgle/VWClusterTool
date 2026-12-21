@@ -52,25 +52,21 @@ jobs:
           }
           Get-Item 'dist\VWClusterTool.exe' | Select-Object Name, Length, LastWriteTime
 
-      - name: Publish release asset
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          $tag = if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { '${{ inputs.tag }}' } else { 'beta' }
-          $isRollingBeta = ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_TYPE -eq 'branch') -or ($tag -eq 'beta')
-          Write-Host "Publishing event=$($env:GITHUB_EVENT_NAME) ref_type=$($env:GITHUB_REF_TYPE) ref=$($env:GITHUB_REF_NAME) tag=[$tag] rolling_beta=$isRollingBeta"
+      - name: Refresh rolling beta release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: beta
+          files: dist/VWClusterTool.exe
+          overwrite_files: true
 
-          $exists = $false
-          gh release view $tag --repo $REPO *> $null
-          if ($LASTEXITCODE -eq 0) { $exists = $true }
-          Write-Host "Release exists: $exists"
-
-          if ($exists) {
-            gh release upload $tag 'dist\VWClusterTool.exe' --clobber --repo $REPO
-          } elseif ($isRollingBeta) {
-            gh release create $tag 'dist\VWClusterTool.exe' --repo $REPO --title 'VWClusterTool beta' --generate-notes --prerelease --target $env:GITHUB_SHA
-          } else {
-            gh release create $tag 'dist\VWClusterTool.exe' --repo $REPO --title "VWClusterTool $tag" --generate-notes --target $env:GITHUB_SHA
-          }
+      - name: Publish versioned or manual release
+        if: github.ref_type == 'tag' || github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          name: VWClusterTool ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          files: dist/VWClusterTool.exe
+          overwrite_files: true
+          generate_release_notes: true
+          fail_on_unmatched_files: true
