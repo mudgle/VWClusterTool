@@ -50,6 +50,16 @@ copies. Tests that require local cluster dumps need those files supplied
 separately; the build script skips its smoke tests when the two test dumps are
 absent.
 
+## Releases
+
+GitHub Actions (`.github/workflows/release.yml`) builds `VWClusterTool.exe`
+from source and publishes it:
+
+* A push to `main` refreshes the asset attached to the rolling `beta` release.
+* A push of a `v*` tag creates or updates a versioned release, for example:
+  `git tag v0.3` then `git push origin v0.3`.
+* The workflow can also be run manually from the Actions tab with a chosen tag.
+
 The GUI uses the same EEPROM engine as the console source and adds the direct
 Editor, curve dialogs and quick-mod palette. Build and usage details are in
 [`BUILD.md`](BUILD.md), and [`build_exe.ps1`](build_exe.ps1) rebuilds only

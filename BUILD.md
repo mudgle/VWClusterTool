@@ -120,6 +120,20 @@ fresh checkout without them skips the smoke tests.
 The executable is not code-signed, so Windows SmartScreen may show a warning on
 first launch.
 
+## Automatic releases
+
+[`.github/workflows/release.yml`](.github/workflows/release.yml) runs on GitHub
+Actions. It builds `VWClusterTool.exe` from source and then:
+
+* refreshes the `beta` release asset on a push to `main`;
+* creates or updates a versioned release when a `v*` tag is pushed
+  (`git tag v0.3` then `git push origin v0.3`);
+* accepts a tag name through the manual `workflow_dispatch` input.
+
+The workflow needs repository `contents: write` permission, which is declared
+in the workflow file. It still skips the local-dump smoke tests because the
+cluster fixtures are not committed.
+
 The single-file build extracts to the system temp directory at startup and
 requires a writable `TEMP`/`TMP`.
 

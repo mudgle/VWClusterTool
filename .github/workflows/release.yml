@@ -1,0 +1,84 @@
+name: Build and release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (use beta to refresh the rolling beta release)'
+        required: true
+        default: beta
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-release:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pyinstaller
+
+      - name: Build VWClusterTool.exe
+        shell: pwsh
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File .\build_exe.ps1
+
+      - name: Verify executable
+        shell: pwsh
+        run: |
+          if (-not (Test-Path -LiteralPath 'dist\VWClusterTool.exe')) {
+            throw 'VWClusterTool.exe was not produced.'
+          }
+          Get-Item 'dist\VWClusterTool.exe' | Select-Object Name, Length, LastWriteTime
+
+      - name: Publish release asset
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          $tag = if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_TYPE -eq 'tag') {
+            $env:GITHUB_REF_NAME
+          } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
+            '${{ inputs.tag }}'
+          } else {
+            'beta'
+          }
+          $isRollingBeta = ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_TYPE -eq 'branch') -or ($tag -eq 'beta')
+
+          $exists = $false
+          gh release view $tag --repo $REPO *> $null
+          if ($LASTEXITCODE -eq 0) { $exists = $true }
+
+          if ($exists) {
+            gh release upload $tag 'dist\VWClusterTool.exe' --clobber --repo $REPO
+          } elseif ($isRollingBeta) {
+            gh release create $tag 'dist\VWClusterTool.exe' --repo $REPO `
+              --title 'VWClusterTool beta' --generate-notes --prerelease `
+              --target $env:GITHUB_SHA
+          } else {
+            gh release create $tag 'dist\VWClusterTool.exe' --repo $REPO `
+              --title "VWClusterTool $tag" --generate-notes `
+              --target $env:GITHUB_SHA
+          }
