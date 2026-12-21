@@ -1,0 +1,42 @@
+# Build cache and Python bytecode
+.build/
+__pycache__/
+*.pyc
+*.pyo
+
+# Personal VDO EEPROM dumps and bundled third-party tools
+*.bin
+*.BIN
+*.rar
+*.zip
+*.7z
+*.dll
+*.exe
+!dist/VWClusterTool.exe
+/1J0920/
+/3b0920/
+/Dash_Dump_Edit/
+/IMMO3 VDO EEPROM Editor/
+/IMMO3 VDO EEPROM Editor.rar
+/vwcluster-main/
+/ghidra_proj/
+/ghidra_scripts/
+/rsrc100/
+/specs/
+/appdata/
+/ramdiff_1_ybkxun/
+
+# Generated analysis data and extracted third-party material; keep test/code scripts only
+/analysis/*
+!/analysis/*.py
+!/analysis/*.hex
+/analysis/work/
+/samples/*.bin
+
+# Unused legacy Apply-tab screenshots
+/assets/apply-mods.png
+/assets/preview.png
+
+# Release directory: only the compiled primary executable is tracked
+/dist/*
+!/dist/VWClusterTool.exe
