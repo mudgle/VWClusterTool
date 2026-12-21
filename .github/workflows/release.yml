@@ -58,27 +58,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          $tag = if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_TYPE -eq 'tag') {
-            $env:GITHUB_REF_NAME
-          } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') {
-            '${{ inputs.tag }}'
-          } else {
-            'beta'
-          }
+          $tag = if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } elseif ($env:GITHUB_EVENT_NAME -eq 'workflow_dispatch') { '${{ inputs.tag }}' } else { 'beta' }
           $isRollingBeta = ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF_TYPE -eq 'branch') -or ($tag -eq 'beta')
+          Write-Host "Publishing event=$($env:GITHUB_EVENT_NAME) ref_type=$($env:GITHUB_REF_TYPE) ref=$($env:GITHUB_REF_NAME) tag=[$tag] rolling_beta=$isRollingBeta"
 
           $exists = $false
           gh release view $tag --repo $REPO *> $null
           if ($LASTEXITCODE -eq 0) { $exists = $true }
+          Write-Host "Release exists: $exists"
 
           if ($exists) {
             gh release upload $tag 'dist\VWClusterTool.exe' --clobber --repo $REPO
           } elseif ($isRollingBeta) {
-            gh release create $tag 'dist\VWClusterTool.exe' --repo $REPO `
-              --title 'VWClusterTool beta' --generate-notes --prerelease `
-              --target $env:GITHUB_SHA
+            gh release create $tag 'dist\VWClusterTool.exe' --repo $REPO --title 'VWClusterTool beta' --generate-notes --prerelease --target $env:GITHUB_SHA
           } else {
-            gh release create $tag 'dist\VWClusterTool.exe' --repo $REPO `
-              --title "VWClusterTool $tag" --generate-notes `
-              --target $env:GITHUB_SHA
+            gh release create $tag 'dist\VWClusterTool.exe' --repo $REPO --title "VWClusterTool $tag" --generate-notes --target $env:GITHUB_SHA
           }
